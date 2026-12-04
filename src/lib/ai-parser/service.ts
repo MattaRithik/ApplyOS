@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { getOpenAIClient } from "@/lib/ai-parser/client";
+import { getParserModel } from "@/lib/ai-parser/model";
 import {
   rawAiJobParseSchema,
   PARSER_SCHEMA_VERSION,
@@ -13,7 +14,7 @@ import { buildSystemPrompt, buildUserPrompt } from "@/lib/ai-parser/prompt";
 import { validateExtraction } from "@/lib/ai-parser/quality";
 import { runDeterministicPass, type DeterministicPartial } from "@/lib/ai-parser/deterministic";
 
-// Single-model strategy: gpt-5-mini is the primary (and only) parser model.
+// Single-model strategy: GPT-6 Luna is the default parser model.
 // There is no nano-first / confidence-based fallback to a different model —
 // a live comparison showed nano's self-reported confidence landing below
 // any reasonable threshold on real postings often enough that the "fallback"
@@ -21,24 +22,16 @@ import { runDeterministicPass, type DeterministicPartial } from "@/lib/ai-parser
 // latency and cost for no accuracy benefit. Model self-reported confidence
 // (metadata.overallConfidence) remains in the response as UI-facing
 // metadata only — it must never trigger a second provider call.
-const configuredModel = process.env.AI_PARSER_MODEL?.trim();
-const DEFAULT_MODEL =
-  configuredModel && /^gpt-5-(mini|nano)(?:-\d{4}-\d{2}-\d{2})?$/.test(configuredModel)
-    ? configuredModel
-    : "gpt-5-mini";
-// GPT-5-family models bill hidden "reasoning" tokens as output tokens and
-// spend real latency on them. This is a pure single-pass extraction task
-// (read text, fill a schema) with no multi-step reasoning to do, so the
-// model's default effort (medium) is pure waste here — "low" cuts cost and
-// latency substantially with no observed accuracy loss on extraction tasks.
+// Default to no reasoning for lightweight structured extraction. Operators
+// can raise effort explicitly when their job descriptions need it.
 const configuredEffort = process.env.AI_PARSER_REASONING_EFFORT?.trim();
-const REASONING_EFFORT: "minimal" | "low" | "medium" | "high" =
-  configuredEffort === "minimal" ||
+const REASONING_EFFORT: "none" | "low" | "medium" | "high" =
+  configuredEffort === "none" ||
   configuredEffort === "low" ||
   configuredEffort === "medium" ||
   configuredEffort === "high"
     ? configuredEffort
-    : "low";
+    : "none";
 // At most this many EXTRA attempts (beyond the first) against the same
 // primary model, and only for the specific retryable conditions checked in
 // parseJobDescription below — never for auth/validation/budget/rate-limit
@@ -271,7 +264,7 @@ export interface ParseJobDescriptionOutcome {
 }
 
 /**
- * Orchestrates the full parse: deterministic pre-pass -> gpt-5-mini
+ * Orchestrates the full parse: deterministic pre-pass -> configured model
  * (single primary model, no nano-first / confidence-based fallback to a
  * different model) -> deterministic+AI merge -> provenance map.
  *
@@ -295,7 +288,7 @@ export async function parseJobDescription({
   const userPrompt = buildUserPrompt(deterministic.cleanedText, jobUrl, targetRoles);
 
   const modelCalls: ParseJobDescriptionOutcome["usage"]["modelCalls"] = [];
-  const primaryModel = DEFAULT_MODEL;
+  const primaryModel = getParserModel();
 
   let finalCall: ModelCallResult | null = null;
   let retryUsed = false;

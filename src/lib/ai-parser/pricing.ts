@@ -10,15 +10,31 @@ export interface ModelPricing {
 }
 
 /**
- * Hardcoded pricing table — this is pricing DATA, not a model-id string,
- * so it's fine to hardcode here even though the model ID used to call the
- * API comes from env (see AI_PARSER_MODEL). The gpt-5-nano entry is kept
- * even though it's no longer the default/primary model — it remains a
- * valid, supported model id an operator could still configure via
- * AI_PARSER_MODEL, and historical usage rows recorded under the old
- * nano-then-mini strategy reference it.
+ * Standard text-token rates. Deprecated GPT-5 entries remain for historical
+ * usage calculations; they are no longer accepted as parser models.
  */
 export const PRICING_TABLE: Record<string, ModelPricing> = {
+  "gpt-6.1-terra": {
+    provider: "openai",
+    model: "gpt-6.1-terra",
+    effectiveDate: "2026-12-04",
+    inputPerMillion: 1,
+    cachedInputPerMillion: 0.05,
+    outputPerMillion: 5,
+    sourceNote:
+      "verified against developers.openai.com/api/docs/models/gpt-6.1-terra on 2026-12-04",
+    pricingVersion: "2.0.0",
+  },
+  "gpt-6-luna": {
+    provider: "openai",
+    model: "gpt-6-luna",
+    effectiveDate: "2026-12-04",
+    inputPerMillion: 0.1,
+    cachedInputPerMillion: 0.01,
+    outputPerMillion: 0.5,
+    sourceNote: "verified against developers.openai.com/api/docs/models/gpt-6-luna on 2026-12-04",
+    pricingVersion: "2.0.0",
+  },
   "gpt-5-nano": {
     provider: "openai",
     model: "gpt-5-nano",

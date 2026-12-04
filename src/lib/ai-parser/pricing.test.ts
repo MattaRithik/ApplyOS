@@ -2,6 +2,23 @@ import { describe, expect, it } from "vitest";
 import { calculateCost, PRICING_TABLE } from "@/lib/ai-parser/pricing";
 
 describe("calculateCost", () => {
+  it.each([
+    { model: "gpt-6.1-terra", input: 0.6, cached: 0.02, output: 5 },
+    { model: "gpt-6-luna", input: 0.06, cached: 0.004, output: 0.5 },
+  ])("tracks standard and cached token costs for $model", ({ model, input, cached, output }) => {
+    const result = calculateCost({
+      model,
+      inputTokens: 1_000_000,
+      cachedInputTokens: 400_000,
+      outputTokens: 1_000_000,
+    });
+    expect(result.inputCostUsd).toBeCloseTo(input, 10);
+    expect(result.cachedInputCostUsd).toBeCloseTo(cached, 10);
+    expect(result.outputCostUsd).toBeCloseTo(output, 10);
+    expect(result.totalCostUsd).toBeCloseTo(input + cached + output, 10);
+    expect(result.pricing).not.toBeNull();
+  });
+
   it("computes gpt-5-nano cost correctly with no cached tokens", () => {
     const result = calculateCost({
       model: "gpt-5-nano",

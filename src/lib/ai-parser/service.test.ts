@@ -93,23 +93,23 @@ describe("parseJobDescription — single primary model, no confidence-based fall
     expect(outcome.result.parseMeta.fallbackUsed).toBe(false);
   });
 
-  it("calls gpt-5-mini by default (AI_PARSER_MODEL unset)", async () => {
+  it("calls gpt-6-luna by default (AI_PARSER_MODEL unset)", async () => {
     createMock.mockResolvedValueOnce(responseFor(validRawResponse()));
     const { parseJobDescription } = await import("@/lib/ai-parser/service");
 
     await parseJobDescription({ jobDescription: LONG_DESCRIPTION });
 
-    expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ model: "gpt-5-mini" }));
+    expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ model: "gpt-6-luna" }));
   });
 
-  it("passes reasoning.effort: low on every call", async () => {
+  it("defaults reasoning.effort to none", async () => {
     createMock.mockResolvedValueOnce(responseFor(validRawResponse()));
     const { parseJobDescription } = await import("@/lib/ai-parser/service");
 
     await parseJobDescription({ jobDescription: LONG_DESCRIPTION });
 
     expect(createMock).toHaveBeenCalledWith(
-      expect.objectContaining({ reasoning: { effort: "low" } }),
+      expect.objectContaining({ reasoning: { effort: "none" } }),
     );
   });
 
@@ -133,8 +133,8 @@ describe("parseJobDescription — single primary model, no confidence-based fall
 
     const outcome = await parseJobDescription({ jobDescription: LONG_DESCRIPTION });
 
-    expect(outcome.result.parseMeta.initialModel).toBe("gpt-5-mini");
-    expect(outcome.result.parseMeta.finalModel).toBe("gpt-5-mini");
+    expect(outcome.result.parseMeta.initialModel).toBe("gpt-6-luna");
+    expect(outcome.result.parseMeta.finalModel).toBe("gpt-6-luna");
     expect(outcome.result.parseMeta.initialModel).toBe(outcome.result.parseMeta.finalModel);
   });
 
@@ -146,10 +146,10 @@ describe("parseJobDescription — single primary model, no confidence-based fall
     const outcome = await parseJobDescription({ jobDescription: LONG_DESCRIPTION });
 
     expect(createMock).toHaveBeenCalledTimes(2);
-    expect(createMock).toHaveBeenNthCalledWith(1, expect.objectContaining({ model: "gpt-5-mini" }));
-    expect(createMock).toHaveBeenNthCalledWith(2, expect.objectContaining({ model: "gpt-5-mini" }));
+    expect(createMock).toHaveBeenNthCalledWith(1, expect.objectContaining({ model: "gpt-6-luna" }));
+    expect(createMock).toHaveBeenNthCalledWith(2, expect.objectContaining({ model: "gpt-6-luna" }));
     expect(outcome.result.parseMeta.fallbackUsed).toBe(true);
-    expect(outcome.result.parseMeta.finalModel).toBe("gpt-5-mini");
+    expect(outcome.result.parseMeta.finalModel).toBe("gpt-6-luna");
   });
 
   it("retries at most once when the first response is non-JSON / unusable", async () => {
@@ -213,14 +213,37 @@ describe("parseJobDescription — single primary model, no confidence-based fall
   });
 
   it("honors AI_PARSER_MODEL override", async () => {
-    vi.stubEnv("AI_PARSER_MODEL", "gpt-5-mini-2025-08-07");
+    vi.stubEnv("AI_PARSER_MODEL", "gpt-6.1-terra");
+    createMock.mockResolvedValueOnce(responseFor(validRawResponse()));
+    const { parseJobDescription } = await import("@/lib/ai-parser/service");
+
+    await parseJobDescription({ jobDescription: LONG_DESCRIPTION });
+
+    expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ model: "gpt-6.1-terra" }));
+  });
+
+  it.each(["gpt-5-mini", "gpt-5-nano-2025-08-07", "unknown-model"])(
+    "uses the current default instead of the unsupported setting %s",
+    async (model) => {
+      vi.stubEnv("AI_PARSER_MODEL", model);
+      createMock.mockResolvedValueOnce(responseFor(validRawResponse()));
+      const { parseJobDescription } = await import("@/lib/ai-parser/service");
+
+      await parseJobDescription({ jobDescription: LONG_DESCRIPTION });
+
+      expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ model: "gpt-6-luna" }));
+    },
+  );
+
+  it("maps the old minimal reasoning setting to none for the current models", async () => {
+    vi.stubEnv("AI_PARSER_REASONING_EFFORT", "minimal");
     createMock.mockResolvedValueOnce(responseFor(validRawResponse()));
     const { parseJobDescription } = await import("@/lib/ai-parser/service");
 
     await parseJobDescription({ jobDescription: LONG_DESCRIPTION });
 
     expect(createMock).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "gpt-5-mini-2025-08-07" }),
+      expect.objectContaining({ reasoning: { effort: "none" } }),
     );
   });
 

@@ -24,6 +24,7 @@ import {
   type FinalizeUsagePatch,
 } from "@/lib/ai-parser/rate-limit";
 import { calculateCost } from "@/lib/ai-parser/pricing";
+import { getParserModel } from "@/lib/ai-parser/model";
 import {
   parseJobDescription,
   ParserProviderError,
@@ -200,7 +201,7 @@ export async function POST(request: Request) {
         // silently reporting zero tokens for a request that wasn't free.
         const failedAttemptCost = err.usage
           ? calculateCost({
-              model: process.env.AI_PARSER_MODEL || "gpt-5-mini",
+              model: getParserModel(),
               inputTokens: err.usage.inputTokens,
               outputTokens: err.usage.outputTokens,
               cachedInputTokens: err.usage.cachedInputTokens,

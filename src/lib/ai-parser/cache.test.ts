@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeDescription, hashDescription, getCachedResult } from "@/lib/ai-parser/cache";
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("normalizeDescription", () => {
   it("converts CRLF line endings to LF", () => {
@@ -25,6 +27,13 @@ describe("normalizeDescription", () => {
 });
 
 describe("hashDescription", () => {
+  it("bypasses previous results when the configured model changes", () => {
+    vi.stubEnv("AI_PARSER_MODEL", "gpt-6.1-terra");
+    const terraHash = hashDescription("Same job description");
+    vi.stubEnv("AI_PARSER_MODEL", "gpt-6-luna");
+    expect(hashDescription("Same job description")).not.toBe(terraHash);
+  });
+
   it("produces identical hashes for identical normalized descriptions", () => {
     const a = normalizeDescription("We are hiring a Software Engineer.\r\n\r\nApply now!");
     const b = normalizeDescription("We are hiring a Software Engineer.\n\nApply now!");

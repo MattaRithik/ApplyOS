@@ -9,7 +9,7 @@ export const PARSER_SCHEMA_VERSION = "1.1.0";
 /** Bumped whenever the system/developer prompt text changes meaningfully. */
 export const PROMPT_VERSION = "2.2.0";
 /** Bumped whenever the primary-model/retry decision logic changes. */
-export const MODEL_STRATEGY_VERSION = "2.0.0";
+export const MODEL_STRATEGY_VERSION = "3.1.0";
 
 // ---------------------------------------------------------------------
 // Raw AI-facing schema.

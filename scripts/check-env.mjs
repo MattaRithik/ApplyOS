@@ -58,7 +58,7 @@ for (const key of ["AI_PARSER_DEFAULT_MONTHLY_BUDGET_USD", "AI_PARSER_GLOBAL_MON
     issues.push(`${key} must be a nonnegative amount.`);
 }
 if (
-  !/^gpt-5-(?:mini|nano)(?:-\d{4}-\d{2}-\d{2})?$/.test(process.env.AI_PARSER_MODEL ?? "gpt-5-mini")
+  !["gpt-6.1-terra", "gpt-6-luna"].includes(process.env.AI_PARSER_MODEL?.trim() || "gpt-6-luna")
 ) {
   issues.push("AI_PARSER_MODEL needs a supported pricing entry before public use.");
 }

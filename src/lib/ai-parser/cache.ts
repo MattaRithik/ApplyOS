@@ -2,7 +2,13 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import { PARSER_SCHEMA_VERSION, PROMPT_VERSION, type AiParserResult } from "@/lib/ai-parser/schema";
+import {
+  MODEL_STRATEGY_VERSION,
+  PARSER_SCHEMA_VERSION,
+  PROMPT_VERSION,
+  type AiParserResult,
+} from "@/lib/ai-parser/schema";
+import { getParserModel } from "@/lib/ai-parser/model";
 
 /** Trims, normalizes line endings, and collapses excess whitespace WITHOUT stripping meaningful punctuation. */
 export function normalizeDescription(text: string): string {
@@ -24,6 +30,8 @@ export function hashDescription(
   return createHash("sha256")
     .update(
       JSON.stringify({
+        model: getParserModel(),
+        modelStrategyVersion: MODEL_STRATEGY_VERSION,
         description: normalizedText,
         jobUrl: jobUrl?.trim() || null,
         targetRoles: [...new Set(targetRoles.map((role) => role.toLowerCase()))].sort(),
@@ -37,7 +45,7 @@ interface CacheRow {
   model: string | null;
 }
 
-/** Scoped by user + description hash + schema/prompt version so a schema/prompt bump never serves stale-shaped results. */
+/** Scoped by user, model-aware description hash, and schema/prompt version. */
 export async function getCachedResult(
   supabase: SupabaseClient,
   userId: string,
